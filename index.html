@@ -116,13 +116,13 @@ document.getElementById("search").oninput = () => render();
 
 function render(){
   const q = search.value.toLowerCase();
-  const filtered = items.filter(it => it.name.toLowerCase().includes(q) && (!lowOnly || it.qty <= 5));
+  const filtered = items.filter(it => it.name.toLowerCase().includes(q) && (!lowOnly || (it.qty ?? it.quantity ?? 0) <= 5));
   count.textContent = `Showing ${filtered.length} of ${items.length} items | Low stock = Qty <= 5`;
   list.innerHTML = filtered.map(it => `
     <div class="flex justify-between items-center border p-3 rounded ${it.qty <= 5 ? 'bg-red-50 border-red-300' : ''}">
       <div>
         <p class="font-bold">${it.name} ${it.qty <= 5 ? '⚠️ LOW' : ''}</p>
-        <p class="text-sm text-gray-500">Qty: ${it.qty} | Price: Rs ${it.price}</p>
+        <p class="text-sm text-gray-500">Qty: ${it.qty ?? it.quantity ?? 0} | Price: Rs ${it.price}</p>
       </div>
       <div class="flex gap-1">
         <button onclick="window.editItem('${it.id}', ${it.qty})" class="bg-yellow-500 text-white px-3 py-1 rounded">Edit</button>
