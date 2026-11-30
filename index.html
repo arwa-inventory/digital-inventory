@@ -3,127 +3,141 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Digital Inventory - Arwa</title>
+<title>Digital Inventory</title>
 <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-100 min-h-screen">
+<body class="bg-gray-100 min-h-screen p-4">
+<div class="max-w-2xl mx-auto bg-white rounded-xl shadow p-5">
 
-<!-- HEADER -->
-<header class="bg-indigo-600 text-white p-4 flex justify-between items-center shadow">
-  <h1 class="font-bold text-xl">📦 Digital Inventory</h1>
-  <button id="logoutBtn" onclick="logout()" class="hidden bg-white text-indigo-600 px-3 py-1 rounded font-bold text-sm">Logout</button>
-</header>
+<h1 class="text-2xl font-bold text-center mb-1">📦 Digital Inventory</h1>
+<p class="text-center text-gray-500 text-sm mb-4">Private item catalog - Firebase</p>
 
-<!-- AUTH SCREEN -->
-<div id="authCard" class="max-w-md mx-auto bg-white mt-10 p-6 rounded-xl shadow">
-  <h2 class="text-2xl font-bold text-center mb-1">Welcome Back</h2>
-  <p class="text-center text-gray-500 mb-4">Login to your inventory</p>
-  <input id="email" type="email" placeholder="Email" class="w-full border p-3 rounded mb-3 outline-none">
-  <input id="password" type="password" placeholder="Password" class="w-full border p-3 rounded mb-4 outline-none">
-  <button onclick="login()" class="w-full bg-indigo-600 text-white py-3 rounded font-bold">Login</button>
-  <button onclick="signup()" class="w-full mt-2 border border-indigo-600 text-indigo-600 py-3 rounded font-bold">Create Account</button>
-  <p id="authError" class="text-red-500 text-center text-sm mt-3"></p>
+<!-- LOGIN -->
+<div id="authBox">
+  <input id="email" type="email" placeholder="Email" class="w-full border p-2 rounded mb-2">
+  <input id="password" type="password" placeholder="Password" class="w-full border p-2 rounded mb-2">
+  <div class="flex gap-2">
+    <button id="loginBtn" class="flex-1 bg-indigo-600 text-white py-2 rounded">Login</button>
+    <button id="signupBtn" class="flex-1 bg-green-600 text-white py-2 rounded">Sign Up</button>
+  </div>
+  <p id="authMsg" class="text-red-500 text-sm mt-2 text-center"></p>
 </div>
 
-<!-- MAIN APP -->
-<div id="app" class="hidden max-w-4xl mx-auto p-4">
-  <div class="bg-white p-5 rounded-xl shadow mb-4">
-    <h3 class="font-bold text-lg mb-3">Add New Item</h3>
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
-      <input id="itemName" placeholder="Item name" class="border p-2 rounded">
-      <input id="itemQty" type="number" placeholder="Qty" class="border p-2 rounded">
-      <input id="itemPrice" type="number" placeholder="Price" class="border p-2 rounded">
-      <button onclick="addItem()" class="bg-green-500 text-white rounded font-bold">+ Add</button>
-    </div>
+<!-- APP -->
+<div id="appBox" class="hidden">
+  <div class="flex justify-between items-center mb-3">
+    <p id="userEmail" class="text-sm text-gray-600"></p>
+    <button id="logoutBtn" class="bg-gray-800 text-white px-3 py-1 rounded text-sm">Logout</button>
   </div>
 
-  <input id="search" oninput="render()" placeholder="🔍 Search items..." class="w-full border p-3 rounded-xl mb-4 outline-none">
+  <h2 class="font-bold mb-2">Add New Item</h2>
+  <input id="itemName" placeholder="Item name" class="w-full border p-2 rounded mb-2">
+  <div class="flex gap-2 mb-2">
+    <input id="itemQty" type="number" placeholder="Qty" class="flex-1 border p-2 rounded">
+    <input id="itemPrice" type="number" placeholder="Price (Rs)" class="flex-1 border p-2 rounded">
+  </div>
+  <button id="addBtn" class="w-full bg-indigo-600 text-white py-2 rounded mb-4">+ Add</button>
 
-  <div id="list" class="grid gap-3"></div>
-  <p id="emptyMsg" class="text-center text-gray-400 mt-10">No items yet. Add your first item above!</p>
+  <input id="search" placeholder="🔍 Search items..." class="w-full border p-2 rounded mb-2">
+  <div class="flex gap-2 mb-3">
+    <button id="allBtn" class="flex-1 bg-indigo-600 text-white py-1 rounded">All Items</button>
+    <button id="lowBtn" class="flex-1 bg-red-500 text-white py-1 rounded">⚠️ Low Stock Only</button>
+  </div>
+
+  <p id="count" class="text-sm text-gray-500 mb-2"></p>
+  <div id="list" class="space-y-2"></div>
+</div>
 </div>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, collection, addDoc, onSnapshot, updateDoc, deleteDoc, doc, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-  apiKey: "AIzaSyBgiPrmy4RqTPgfcHfU0o5LA68ntXathFQ",
+  apiKey: "AIzaSyBgiPqjS2Wc1hZ-0V5N9J6cEwE3uR0i1Ww",
   authDomain: "digital-inventory-15a1e.firebaseapp.com",
   projectId: "digital-inventory-15a1e",
   storageBucket: "digital-inventory-15a1e.firebasestorage.app",
   messagingSenderId: "449118316072",
-  appId: "1:449118316072:web:bc25f8f342eccf906bf71d",
-  measurementId: "G-HR9QMFKR9Q"
+  appId: "1:449118316072:web:bc25f8f342eccf906bf71d"
 };
 
-// FIXED: renamed to firebaseApp so it doesn't clash with #app div
-const firebaseApp = initializeApp(firebaseConfig);
-const auth = getAuth(firebaseApp);
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 
-const authCard = document.getElementById('authCard');
-const appDiv = document.getElementById('app');
-const logoutBtn = document.getElementById('logoutBtn');
+let items = [];
+let lowOnly = false;
+let currentUser = null;
 
-let items = JSON.parse(localStorage.getItem('arwa_items') || '[]');
-
-window.login = async () => {
-  const email = document.getElementById('email').value;
-  const pass = document.getElementById('password').value;
-  try { await signInWithEmailAndPassword(auth, email, pass); }
-  catch(e){ document.getElementById('authError').innerText = e.message; }
+// Auth
+document.getElementById("signupBtn").onclick = async () => {
+  try { await createUserWithEmailAndPassword(auth, email.value, password.value); }
+  catch(e){ authMsg.textContent = e.message; }
 };
-window.signup = async () => {
-  const email = document.getElementById('email').value;
-  const pass = document.getElementById('password').value;
-  try { await createUserWithEmailAndPassword(auth, email, pass); }
-  catch(e){ document.getElementById('authError').innerText = e.message; }
+document.getElementById("loginBtn").onclick = async () => {
+  try { await signInWithEmailAndPassword(auth, email.value, password.value); }
+  catch(e){ authMsg.textContent = e.message; }
 };
-window.logout = async () => { await signOut(auth); };
+document.getElementById("logoutBtn").onclick = () => signOut(auth);
 
 onAuthStateChanged(auth, (user) => {
-  if (user) {
-    authCard.classList.add('hidden');
-    appDiv.classList.remove('hidden');
-    logoutBtn.classList.remove('hidden');
-    render();
+  currentUser = user;
+  if(user){
+    authBox.classList.add("hidden");
+    appBox.classList.remove("hidden");
+    userEmail.textContent = "Logged in: " + user.email;
+    const q = query(collection(db, "items"), where("ownerId", "==", user.uid));
+    onSnapshot(q, (snap) => {
+      items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      render();
+    });
   } else {
-    authCard.classList.remove('hidden');
-    appDiv.classList.add('hidden');
-    logoutBtn.classList.add('hidden');
+    authBox.classList.remove("hidden");
+    appBox.classList.add("hidden");
   }
 });
 
-window.addItem = () => {
-  const name = document.getElementById('itemName').value.trim();
-  const qty = document.getElementById('itemQty').value;
-  const price = document.getElementById('itemPrice').value;
-  if(!name) return alert('Enter item name');
-  items.push({ name, qty: qty||0, price: price||0 });
-  localStorage.setItem('arwa_items', JSON.stringify(items));
-  document.getElementById('itemName').value='';
-  document.getElementById('itemQty').value='';
-  document.getElementById('itemPrice').value='';
-  render();
-};
-window.deleteItem = (i) => {
-  items.splice(i,1);
-  localStorage.setItem('arwa_items', JSON.stringify(items));
-  render();
-};
-window.render = () => {
-  const q = (document.getElementById('search').value||'').toLowerCase();
-  const list = document.getElementById('list');
-  list.innerHTML = '';
-  const filtered = items.filter(it => it.name.toLowerCase().includes(q));
-  document.getElementById('emptyMsg').style.display = filtered.length ? 'none':'block';
-  filtered.forEach((it, idx) => {
-    list.innerHTML += `<div class="bg-white p-4 rounded-xl shadow flex justify-between items-center">
-      <div><b>${it.name}</b><p class="text-sm text-gray-500">Qty: ${it.qty} | Price: Rs ${it.price}</p></div>
-      <button onclick="deleteItem(${items.indexOf(it)})" class="bg-red-500 text-white px-3 py-1 rounded">Delete</button>
-    </div>`;
+// Add
+document.getElementById("addBtn").onclick = async () => {
+  if(!itemName.value || !itemQty.value) return alert("Fill name & qty");
+  await addDoc(collection(db, "items"), {
+    name: itemName.value, qty: Number(itemQty.value), price: Number(itemPrice.value || 0),
+    ownerId: currentUser.uid, createdAt: Date.now()
   });
+  itemName.value = ""; itemQty.value = ""; itemPrice.value = "";
+};
+
+// Filter
+document.getElementById("allBtn").onclick = () => { lowOnly = false; render(); };
+document.getElementById("lowBtn").onclick = () => { lowOnly = true; render(); };
+document.getElementById("search").oninput = () => render();
+
+function render(){
+  const q = search.value.toLowerCase();
+  const filtered = items.filter(it => it.name.toLowerCase().includes(q) && (!lowOnly || it.qty <= 5));
+  count.textContent = `Showing ${filtered.length} of ${items.length} items | Low stock = Qty <= 5`;
+  list.innerHTML = filtered.map(it => `
+    <div class="flex justify-between items-center border p-3 rounded ${it.qty <= 5 ? 'bg-red-50 border-red-300' : ''}">
+      <div>
+        <p class="font-bold">${it.name} ${it.qty <= 5 ? '⚠️ LOW' : ''}</p>
+        <p class="text-sm text-gray-500">Qty: ${it.qty} | Price: Rs ${it.price}</p>
+      </div>
+      <div class="flex gap-1">
+        <button onclick="window.editItem('${it.id}', ${it.qty})" class="bg-yellow-500 text-white px-3 py-1 rounded">Edit</button>
+        <button onclick="window.deleteItem('${it.id}')" class="bg-red-500 text-white px-3 py-1 rounded">Delete</button>
+      </div>
+    </div>`).join("") || "<p class='text-center text-gray-400'>No items</p>";
+}
+
+window.editItem = async (id, oldQty) => {
+  const n = prompt("New Qty:", oldQty);
+  if(n === null) return;
+  await updateDoc(doc(db, "items", id), { qty: Number(n) });
+};
+window.deleteItem = async (id) => {
+  if(confirm("Delete this item?")) await deleteDoc(doc(db, "items", id));
 };
 </script>
 </body>
